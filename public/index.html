@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Proof of Concept</title>
+</head>
+<body>
+  <h1>Hello, visitor.</h1>
+  <p id="status">Checking location permission...</p>
+
+  <script>
+    // 1. Log the visit (IP captured server-side automatically)
+    fetch('/log-visit');
+
+    // 2. Ask for GPS location — this ALWAYS triggers the native browser prompt
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude, accuracy } = position.coords;
+          fetch('/log-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ latitude, longitude, accuracy })
+          });
+          document.getElementById('status').textContent =
+            `Location captured (±${Math.round(accuracy)}m).`;
+        },
+        (error) => {
+          // User denied, or it failed — handle gracefully
+          document.getElementById('status').textContent =
+            'Location not available (permission denied or unsupported).';
+          console.warn('Geolocation error:', error.message);
+        }
+      );
+    } else {
+      document.getElementById('status').textContent =
+        'Geolocation not supported by this browser.';
+    }
+  </script>
+</body>
+</html>
